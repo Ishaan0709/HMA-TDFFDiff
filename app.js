@@ -397,9 +397,8 @@ function links() {
 }
 function modals() {
   const NS = 18; let cur = 0; const dots = $("#deckDots"); dots.innerHTML = Array.from({ length: NS }, (_, i) => `<button aria-label="Slide ${i + 1}"></button>`).join("");
-  const show = (i) => { cur = (i + NS) % NS; $("#deckImg").src = `slide-${String(cur + 1).padStart(2, "0")}.jpg`; $("#deckImg").alt = `Presentation slide ${cur + 1}`; $("#deckNum").textContent = `${cur + 1} / ${NS}`; $$("button", dots).forEach((d, k) => d.classList.toggle("on", k === cur)); const pre = new Image(); pre.src = `slide-${String(((cur + 1) % NS) + 1).padStart(2, "0")}.jpg`; };
+  const show = (i) => { cur = (i + NS) % NS; $("#deckImg").src = `slide-${String(cur + 1).padStart(2, "0")}.jpg`; $("#deckImg").alt = `Presentation slide ${cur + 1}`; $("#deckNum").textContent = `${cur + 1} / ${NS}`; const sn = $("#showNum"); if (sn) sn.textContent = `${cur + 1} / ${NS}`; $$("button", dots).forEach((d, k) => d.classList.toggle("on", k === cur)); const pre = new Image(); pre.src = `slide-${String(((cur + 1) % NS) + 1).padStart(2, "0")}.jpg`; };
   $$("button", dots).forEach((d, k) => (d.onclick = () => show(k))); $("#deckPrev").onclick = () => show(cur - 1); $("#deckNext").onclick = () => show(cur + 1);
-  document.addEventListener("keydown", (e) => { if ($("#slidesModal").hidden) return; if (e.key === "ArrowRight") { e.stopImmediatePropagation(); show(cur + 1); } if (e.key === "ArrowLeft") { e.stopImmediatePropagation(); show(cur - 1); } }, true);
   $$("[data-open=slides]").forEach((b) => (b.onclick = () => { show(cur); $("#slidesModal").hidden = false; }));
   // paper reader
   const NP = 23, reader = $("#reader"); let pw = 820, built = false;
@@ -408,20 +407,42 @@ function modals() {
   const zoom = (d) => { pw = Math.max(420, Math.min(1400, pw + d)); reader.style.setProperty("--pw", pw + "px"); };
   $("#zoomIn").onclick = () => zoom(120); $("#zoomOut").onclick = () => zoom(-120);
   $$("[data-open=paper]").forEach((b) => (b.onclick = () => { buildReader(); $("#paperModal").hidden = false; }));
-  // full screen (slides + paper)
-  const fsLabel = () => $$("[data-fs]").forEach((b) => { const on = !!document.fullscreenElement || !!b.closest(".modal-box").classList.contains("fake-fs"); b.textContent = on ? "⤢ Exit full screen" : "⛶ Full screen"; });
+  // full screen (slides = PowerPoint-style slideshow, paper = full-screen reader)
+  const isFS = (box) => document.fullscreenElement === box || box.classList.contains("fake-fs");
+  const sync = () => $$(".modal-box").forEach((box) => {
+    const on = isFS(box), slides = !!box.closest("#slidesModal");
+    box.classList.toggle("show", on && slides);
+    const b = box.querySelector("[data-fs]"); if (b) b.textContent = slides ? (on ? "⤢ Exit slideshow" : "▶ Slideshow (full screen)") : (on ? "⤢ Exit full screen" : "⛶ Full screen");
+    if (on && slides) poke();
+  });
   const fs = (box) => {
     if (document.fullscreenElement) { document.exitFullscreen?.(); return; }
-    if (box.classList.contains("fake-fs")) { box.classList.remove("fake-fs"); fsLabel(); return; }
+    if (box.classList.contains("fake-fs")) { box.classList.remove("fake-fs"); sync(); return; }
     const req = box.requestFullscreen || box.webkitRequestFullscreen;
-    const fallback = () => { box.classList.add("fake-fs"); fsLabel(); };
+    const fallback = () => { box.classList.add("fake-fs"); sync(); };
     if (!req) return fallback();
-    try { const p = req.call(box); if (p && p.catch) p.catch(fallback); } catch (e) { fallback(); }
+    try { const p = req.call(box, { navigationUI: "hide" }); if (p && p.then) p.then(sync).catch(fallback); else sync(); } catch (e) { fallback(); }
   };
+  const exitFS = () => { if (document.fullscreenElement) document.exitFullscreen?.(); $$(".fake-fs").forEach((x) => x.classList.remove("fake-fs")); sync(); };
+  let ctlTimer; const sBox = $("#slidesModal .modal-box");
+  function poke() { sBox.classList.add("ctl"); clearTimeout(ctlTimer); ctlTimer = setTimeout(() => sBox.classList.remove("ctl"), 2200); $("#showNum").textContent = $("#deckNum").textContent; }
+  sBox.addEventListener("mousemove", () => { if (sBox.classList.contains("show")) poke(); });
+  $("#deckImg").addEventListener("click", () => { if (sBox.classList.contains("show")) { show(cur + 1); poke(); } });
+  $$("[data-exitfs]").forEach((b) => (b.onclick = exitFS));
   $$("[data-fs]").forEach((b) => (b.onclick = () => fs(b.closest(".modal-box"))));
-  document.addEventListener("fullscreenchange", fsLabel);
-  document.addEventListener("keydown", (e) => { const open = $$(".modal").find((m) => !m.hidden && m.querySelector("[data-fs]")); if (open && e.key.toLowerCase() === "f") { e.stopImmediatePropagation(); fs(open.querySelector(".modal-box")); } }, true);
-  $$("[data-close]").forEach((b) => (b.onclick = () => { if (document.fullscreenElement) document.exitFullscreen?.(); $$(".fake-fs").forEach((x) => x.classList.remove("fake-fs")); fsLabel(); b.closest(".modal").hidden = true; }));
+  document.addEventListener("fullscreenchange", sync); document.addEventListener("webkitfullscreenchange", sync);
+  document.addEventListener("keydown", (e) => {
+    const open = $$(".modal").find((m) => !m.hidden && m.querySelector("[data-fs]")); if (!open) return;
+    const k = e.key, box = open.querySelector(".modal-box");
+    if (k.toLowerCase() === "f") { e.stopImmediatePropagation(); fs(box); return; }
+    if (k === "Escape" && isFS(box)) { e.stopImmediatePropagation(); exitFS(); return; }
+    if (open.id === "slidesModal") {
+      if (["ArrowRight", "ArrowDown", "PageDown", " ", "Enter"].includes(k)) { e.preventDefault(); e.stopImmediatePropagation(); show(cur + 1); if (box.classList.contains("show")) poke(); }
+      else if (["ArrowLeft", "ArrowUp", "PageUp", "Backspace"].includes(k)) { e.preventDefault(); e.stopImmediatePropagation(); show(cur - 1); if (box.classList.contains("show")) poke(); }
+      else if (k === "Home") { e.stopImmediatePropagation(); show(0); } else if (k === "End") { e.stopImmediatePropagation(); show(NS - 1); }
+    }
+  }, true);
+  $$("[data-close]").forEach((b) => (b.onclick = () => { exitFS(); b.closest(".modal").hidden = true; }));
   $$(".modal").forEach((m) => m.addEventListener("click", (e) => { if (e.target === m) m.hidden = true; }));
   $$("img[data-zoom]").forEach((i) => (i.onclick = () => { $("#zoomImg").src = i.src; $("#zoomImg").alt = i.alt; $("#zoomModal").hidden = false; }));
 }

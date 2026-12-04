@@ -309,6 +309,7 @@
     <h2>CPG 2026-151 · CSED, Thapar Institute</h2>
     <p>Mentor: <b>Dr. Rahul Nijhawan</b>, Assistant Professor-I</p>
   </div>
+  <figure class="card team-photo"><img src="team.jpg" alt="Team CPG 2026-151 with mentor Dr. Rahul Nijhawan" loading="lazy" data-zoom><figcaption>Team CPG 2026-151 with our mentor, Dr. Rahul Nijhawan</figcaption></figure>
   <div class="team" id="teamGrid"></div>
   <div class="sdg">
     <div class="card sdg-card"><b>SDG 3</b><span>Good Health and Well-Being</span></div>
@@ -347,14 +348,16 @@
         <a class="chip-btn" id="officeView" target="_blank" rel="noopener">Open in PowerPoint Online</a>
         <a class="chip-btn" href="slides.pptx" download>Download .pptx</a>
         <a class="chip-btn" href="slides.pdf" target="_blank" rel="noopener">Open PDF</a>
-        <button class="chip-btn" data-fs>⛶ Full screen</button>
-        <button class="chip-btn solid" data-close>✕</button>
+        <button class="chip-btn solid" data-fs>▶ Slideshow (full screen)</button>
+        <button class="chip-btn" data-close>✕</button>
       </div>
     </div>
     <div class="deck">
       <button class="deck-nav" id="deckPrev" aria-label="Previous slide">‹</button>
       <img id="deckImg" alt="Presentation slide">
       <button class="deck-nav" id="deckNext" aria-label="Next slide">›</button>
+      <button class="show-exit" data-exitfs>✕ Exit slideshow (Esc)</button>
+      <span class="show-num mono" id="showNum"></span>
     </div>
     <div class="deck-foot"><span class="mono" id="deckNum">1 / 18</span><div class="deck-dots" id="deckDots"></div></div>
   </div>

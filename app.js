@@ -409,11 +409,19 @@ function modals() {
   $("#zoomIn").onclick = () => zoom(120); $("#zoomOut").onclick = () => zoom(-120);
   $$("[data-open=paper]").forEach((b) => (b.onclick = () => { buildReader(); $("#paperModal").hidden = false; }));
   // full screen (slides + paper)
-  const fs = (box) => { if (document.fullscreenElement) document.exitFullscreen?.(); else (box.requestFullscreen || box.webkitRequestFullscreen)?.call(box); };
+  const fsLabel = () => $$("[data-fs]").forEach((b) => { const on = !!document.fullscreenElement || !!b.closest(".modal-box").classList.contains("fake-fs"); b.textContent = on ? "⤢ Exit full screen" : "⛶ Full screen"; });
+  const fs = (box) => {
+    if (document.fullscreenElement) { document.exitFullscreen?.(); return; }
+    if (box.classList.contains("fake-fs")) { box.classList.remove("fake-fs"); fsLabel(); return; }
+    const req = box.requestFullscreen || box.webkitRequestFullscreen;
+    const fallback = () => { box.classList.add("fake-fs"); fsLabel(); };
+    if (!req) return fallback();
+    try { const p = req.call(box); if (p && p.catch) p.catch(fallback); } catch (e) { fallback(); }
+  };
   $$("[data-fs]").forEach((b) => (b.onclick = () => fs(b.closest(".modal-box"))));
-  document.addEventListener("fullscreenchange", () => $$("[data-fs]").forEach((b) => (b.textContent = document.fullscreenElement ? "⤢ Exit full screen" : "⛶ Full screen")));
+  document.addEventListener("fullscreenchange", fsLabel);
   document.addEventListener("keydown", (e) => { const open = $$(".modal").find((m) => !m.hidden && m.querySelector("[data-fs]")); if (open && e.key.toLowerCase() === "f") { e.stopImmediatePropagation(); fs(open.querySelector(".modal-box")); } }, true);
-  $$("[data-close]").forEach((b) => (b.onclick = () => { if (document.fullscreenElement) document.exitFullscreen?.(); b.closest(".modal").hidden = true; }));
+  $$("[data-close]").forEach((b) => (b.onclick = () => { if (document.fullscreenElement) document.exitFullscreen?.(); $$(".fake-fs").forEach((x) => x.classList.remove("fake-fs")); fsLabel(); b.closest(".modal").hidden = true; }));
   $$(".modal").forEach((m) => m.addEventListener("click", (e) => { if (e.target === m) m.hidden = true; }));
   $$("img[data-zoom]").forEach((i) => (i.onclick = () => { $("#zoomImg").src = i.src; $("#zoomImg").alt = i.alt; $("#zoomModal").hidden = false; }));
 }

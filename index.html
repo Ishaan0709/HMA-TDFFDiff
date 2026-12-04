@@ -26,8 +26,8 @@
     <a href="#team">Team</a>
   </nav>
   <div class="nav-actions">
-    <a class="chip-btn" href="paper.pdf" target="_blank" rel="noopener">Paper</a>
-    <button class="chip-btn" data-open="slides">Slides</button>
+    <button class="chip-btn" data-open="paper">📄 Our Research Paper</button>
+    <button class="chip-btn" data-open="slides">🖥️ Presentation</button>
     <button class="chip-btn solid" id="presentBtn" title="Presentation mode (P)">▶ Present</button>
   </div>
 </header>
@@ -41,7 +41,7 @@
     <p class="lead">HMA-TDFFDiff fuses four MRI sequences (T1, T1ce, T2, FLAIR) with Hierarchical Multimodal Attention and Temporal Dynamic Fourier Feature Fusion, and predicts the whole-tumor mask in a <b>single forward pass</b>.</p>
     <div class="cta">
       <a class="btn primary" href="#demo">Launch live demo →</a>
-      <a class="btn" href="paper.pdf" target="_blank" rel="noopener">📄 Research paper</a>
+      <button class="btn" data-open="paper">📄 Our Research Paper</button>
       <button class="btn" data-open="slides">🖥️ Presentation</button>
       <a class="btn" id="overleafBtn" href="https://www.overleaf.com/project/6b102e6b797cc07cb723c4e2" target="_blank" rel="noopener">🍃 Overleaf report</a>
     </div>
@@ -324,9 +324,10 @@
     <h2>Everything in one place</h2>
   </div>
   <div class="res-links">
-    <a class="card rlink" href="paper.pdf" target="_blank" rel="noopener"><span class="ricon">📄</span><b>Research paper</b><span>HMA-TDFFDiff manuscript (PDF, 23 pages)</span></a>
+    <button class="card rlink" data-open="paper"><span class="ricon">📄</span><b>Our Research Paper</b><span>HMA-TDFFDiff manuscript, 23 pages, opens in the built-in reader</span></button>
     <button class="card rlink" data-open="slides"><span class="ricon">🖥️</span><b>Presentation</b><span>Final panel slides, opens in the browser</span></button>
     <a class="card rlink" href="https://www.overleaf.com/project/6b102e6b797cc07cb723c4e2" target="_blank" rel="noopener"><span class="ricon">🍃</span><b>Overleaf report</b><span>Capstone report source (LaTeX)</span></a>
+    <a class="card rlink" href="https://drive.google.com/drive/folders/1PLrhaAuFYMioccwR_r1shKj_mG-OJabd?usp=share_link" target="_blank" rel="noopener"><span class="ricon">🧠</span><b>Model source code</b><span>PyTorch implementation (Google Drive, as cited in the paper)</span></a>
     <a class="card rlink" id="ghLink" href="#" target="_blank" rel="noopener"><span class="ricon">💻</span><b>GitHub repository</b><span>Source code of this website</span></a>
   </div>
 </section>
@@ -346,6 +347,7 @@
         <a class="chip-btn" id="officeView" target="_blank" rel="noopener">Open in PowerPoint Online</a>
         <a class="chip-btn" href="slides.pptx" download>Download .pptx</a>
         <a class="chip-btn" href="slides.pdf" target="_blank" rel="noopener">Open PDF</a>
+        <button class="chip-btn" data-fs>⛶ Full screen</button>
         <button class="chip-btn solid" data-close>✕</button>
       </div>
     </div>
@@ -355,6 +357,24 @@
       <button class="deck-nav" id="deckNext" aria-label="Next slide">›</button>
     </div>
     <div class="deck-foot"><span class="mono" id="deckNum">1 / 18</span><div class="deck-dots" id="deckDots"></div></div>
+  </div>
+</div>
+<!-- paper reader -->
+<div class="modal" id="paperModal" hidden>
+  <div class="modal-box">
+    <div class="modal-top">
+      <div class="reader-title"><b>Our Research Paper</b><span class="fine">HMA-TDFFDiff: Hierarchical multimodal attention and temporal dynamic Fourier fusion for brain tumor segmentation</span></div>
+      <div class="modal-actions">
+        <span class="pill mono" id="pageNum">1 / 23</span>
+        <button class="chip-btn" id="zoomOut" title="Zoom out">−</button>
+        <button class="chip-btn" id="zoomIn" title="Zoom in">+</button>
+        <button class="chip-btn" data-fs>⛶ Full screen</button>
+        <a class="chip-btn" href="paper.pdf" target="_blank" rel="noopener">Open PDF</a>
+        <a class="chip-btn" href="paper.pdf" download="HMA-TDFFDiff_Research_Paper.pdf">Download</a>
+        <button class="chip-btn solid" data-close>✕</button>
+      </div>
+    </div>
+    <div class="reader" id="reader"></div>
   </div>
 </div>
 <!-- zoom lightbox -->

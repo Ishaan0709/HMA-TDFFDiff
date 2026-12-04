@@ -401,7 +401,19 @@ function modals() {
   $$("button", dots).forEach((d, k) => (d.onclick = () => show(k))); $("#deckPrev").onclick = () => show(cur - 1); $("#deckNext").onclick = () => show(cur + 1);
   document.addEventListener("keydown", (e) => { if ($("#slidesModal").hidden) return; if (e.key === "ArrowRight") { e.stopImmediatePropagation(); show(cur + 1); } if (e.key === "ArrowLeft") { e.stopImmediatePropagation(); show(cur - 1); } }, true);
   $$("[data-open=slides]").forEach((b) => (b.onclick = () => { show(cur); $("#slidesModal").hidden = false; }));
-  $$("[data-close]").forEach((b) => (b.onclick = () => (b.closest(".modal").hidden = true)));
+  // paper reader
+  const NP = 23, reader = $("#reader"); let pw = 820, built = false;
+  const buildReader = () => { if (built) return; built = true; reader.innerHTML = Array.from({ length: NP }, (_, i) => `<img loading="lazy" src="page-${String(i + 1).padStart(2, "0")}.jpg" alt="Research paper page ${i + 1}" data-p="${i + 1}">`).join("");
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) $("#pageNum").textContent = `${e.target.dataset.p} / ${NP}`; }), { root: reader, threshold: 0.5 }); $$("img", reader).forEach((im) => io.observe(im)); };
+  const zoom = (d) => { pw = Math.max(420, Math.min(1400, pw + d)); reader.style.setProperty("--pw", pw + "px"); };
+  $("#zoomIn").onclick = () => zoom(120); $("#zoomOut").onclick = () => zoom(-120);
+  $$("[data-open=paper]").forEach((b) => (b.onclick = () => { buildReader(); $("#paperModal").hidden = false; }));
+  // full screen (slides + paper)
+  const fs = (box) => { if (document.fullscreenElement) document.exitFullscreen?.(); else (box.requestFullscreen || box.webkitRequestFullscreen)?.call(box); };
+  $$("[data-fs]").forEach((b) => (b.onclick = () => fs(b.closest(".modal-box"))));
+  document.addEventListener("fullscreenchange", () => $$("[data-fs]").forEach((b) => (b.textContent = document.fullscreenElement ? "⤢ Exit full screen" : "⛶ Full screen")));
+  document.addEventListener("keydown", (e) => { const open = $$(".modal").find((m) => !m.hidden && m.querySelector("[data-fs]")); if (open && e.key.toLowerCase() === "f") { e.stopImmediatePropagation(); fs(open.querySelector(".modal-box")); } }, true);
+  $$("[data-close]").forEach((b) => (b.onclick = () => { if (document.fullscreenElement) document.exitFullscreen?.(); b.closest(".modal").hidden = true; }));
   $$(".modal").forEach((m) => m.addEventListener("click", (e) => { if (e.target === m) m.hidden = true; }));
   $$("img[data-zoom]").forEach((i) => (i.onclick = () => { $("#zoomImg").src = i.src; $("#zoomImg").alt = i.alt; $("#zoomModal").hidden = false; }));
 }
@@ -415,6 +427,7 @@ function present() {
   document.addEventListener("keydown", (e) => {
     if (["INPUT", "TEXTAREA"].includes(document.activeElement.tagName) && document.activeElement.type !== "range") return;
     if (e.key === "Escape") $$(".modal").forEach((m) => (m.hidden = true));
+    if ($$(".modal").some((m) => !m.hidden)) return;
     if (e.key.toLowerCase() === "p") toggle();
     if (e.key.toLowerCase() === "r" && on) run();
     if (!on) return;

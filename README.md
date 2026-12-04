@@ -17,7 +17,7 @@ Everything runs in the browser. There is no server and no build step.
 
 The prediction masks are the outputs of our trained PyTorch checkpoints (run on GPU, the same slices as the figures in the paper). The browser replays the pipeline and recomputes every metric from those masks.
 
-Press **P** for presentation mode. Use ← / → to move between sections, and press **R** to run the demo while presenting.
+Click **Our Research Paper** or **Presentation** to open the built-in readers; both have a full-screen button (or press **F**). Press **P** for presentation mode. Use ← / → to move between sections, and press **R** to run the demo while presenting.
 
 ## Run locally
 ```bash
@@ -28,7 +28,7 @@ A local server is needed because canvas pixel access is blocked on `file://`.
 
 ## Files
 - `index.html`, `styles.css`, `app.js`: the site, in vanilla JS with no dependencies
-- `paper.pdf`: research manuscript
+- `paper.pdf`, `page-*.jpg`: our research paper (PDF + page images for the built-in reader)
 - `slides.pdf`, `slides.pptx`: final presentation
 - `*_flair.png`, `*_gt.png`, `*_pred.png`: test slices (FLAIR, expert mask, model output) for the full model (`tdff*`), DPM+HMA (`hma*`) and DPM+CMA (`cma*`)
 - `arch.jpg`, `modules.jpg`, curve images: figures from the paper

@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HMA-TDFFDiff · Live Demo · Brain Tumor Segmentation</title>
+<meta name="description" content="Interactive live demo of HMA-TDFFDiff: Hierarchical Multimodal Attention and Temporal Dynamic Fourier Feature Fusion for brain tumor segmentation (CPG 2026-151, TIET).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='30' fill='%235B3FD6'/><path d='M18 34c4-14 24-14 28 0' stroke='white' stroke-width='5' fill='none' stroke-linecap='round'/><circle cx='38' cy='38' r='6' fill='%23E0456A'/></svg>">
+</head>
+<body>
+<div class="bg-blobs" aria-hidden="true"><span></span><span></span><span></span></div>
+
+<!-- ============ NAV ============ -->
+<header class="nav" id="top">
+  <a class="brand" href="#hero"><span class="brand-dot"></span>HMA-TDFFDiff</a>
+  <nav class="nav-links">
+    <a href="#demo">Live demo</a>
+    <a href="#architecture">Architecture</a>
+    <a href="#noise">Noise lab</a>
+    <a href="#fourier">Fourier lab</a>
+    <a href="#results">Results</a>
+    <a href="#team">Team</a>
+  </nav>
+  <div class="nav-actions">
+    <a class="chip-btn" href="paper.pdf" target="_blank" rel="noopener">Paper</a>
+    <button class="chip-btn" data-open="slides">Slides</button>
+    <button class="chip-btn solid" id="presentBtn" title="Presentation mode (P)">▶ Present</button>
+  </div>
+</header>
+
+<main>
+<!-- ============ HERO ============ -->
+<section class="hero snap" id="hero">
+  <div class="hero-text">
+    <div class="tag">CAPSTONE PROJECT · CPG 2026-151 · TIET PATIALA</div>
+    <h1>Segmenting brain tumors with <span class="grad">attention</span>, <span class="grad2">diffusion</span> &amp; <span class="grad3">Fourier fusion</span></h1>
+    <p class="lead">HMA-TDFFDiff fuses four MRI sequences (T1, T1ce, T2, FLAIR) with Hierarchical Multimodal Attention and Temporal Dynamic Fourier Feature Fusion, and predicts the whole-tumor mask in a <b>single forward pass</b>.</p>
+    <div class="cta">
+      <a class="btn primary" href="#demo">Launch live demo →</a>
+      <a class="btn" href="paper.pdf" target="_blank" rel="noopener">📄 Research paper</a>
+      <button class="btn" data-open="slides">🖥️ Presentation</button>
+      <a class="btn" id="overleafBtn" href="https://www.overleaf.com/project/6b102e6b797cc07cb723c4e2" target="_blank" rel="noopener">🍃 Overleaf report</a>
+    </div>
+    <div class="stats">
+      <div class="stat"><b class="mono" data-count="1561353">0</b><span>trainable parameters</span></div>
+      <div class="stat"><b class="mono" data-count="108331">0</b><span>MRI slices used</span></div>
+      <div class="stat"><b class="mono" data-count="0.8878" data-dec="4">0</b><span>Dice · BraTS2020</span></div>
+      <div class="stat"><b class="mono" data-count="0.9680" data-dec="4">0</b><span>Recall · BraTS2021</span></div>
+    </div>
+  </div>
+  <div class="hero-visual card">
+    <canvas id="heroCanvas" width="480" height="480" aria-label="Animated denoising of a tumor mask on a FLAIR MRI slice"></canvas>
+    <div class="hero-caption">
+      <span class="mono" id="heroT">t = 999</span>
+      <span>Noisy mask x<sub>t</sub> = √ᾱ<sub>t</sub>·x<sub>0</sub> + √(1−ᾱ<sub>t</sub>)·ε, computed live on a real BraTS slice</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LIVE DEMO ============ -->
+<section class="section snap" id="demo">
+  <div class="sec-head">
+    <div class="kicker">01 / LIVE DEMO STUDIO</div>
+    <h2>Run the pipeline on real test slices</h2>
+    <p>Pick a test slice and press <b>Run</b>. Every metric, error map and boundary distance below is <b>computed live in your browser</b> from the expert mask and our model's output for that slice.</p>
+  </div>
+
+  <div class="demo-grid">
+    <!-- case picker -->
+    <aside class="card picker">
+      <div class="seg" id="cfgTabs">
+        <button data-cfg="TDFF" class="on">Full model</button>
+        <button data-cfg="HMA">DPM+HMA</button>
+        <button data-cfg="CMA">DPM+CMA</button>
+      </div>
+      <p class="hint" id="cfgHint"></p>
+      <div class="thumbs" id="thumbs"></div>
+      <button class="btn primary wide" id="runBtn">▶ Run segmentation</button>
+      <p class="fine">Model outputs were produced on GPU by our trained checkpoints (figures in the paper). The browser replays the pipeline and recomputes all metrics from the masks.</p>
+    </aside>
+
+    <!-- viewer -->
+    <div class="card viewer">
+      <div class="viewer-top">
+        <div class="seg small" id="layerTabs">
+          <button data-layer="pred" class="on">Prediction</button>
+          <button data-layer="gt">Ground truth</button>
+          <button data-layer="err">Error map</button>
+          <button data-layer="wipe">GT ↔ Pred wipe</button>
+          <button data-layer="draw">✏️ Human vs model</button>
+        </div>
+        <label class="slider-lbl">Overlay <input type="range" id="opacity" min="0" max="100" value="60"></label>
+      </div>
+      <div class="stage-wrap">
+        <canvas id="viewer" width="480" height="480"></canvas>
+        <canvas id="lens" width="160" height="160" class="lens"></canvas>
+        <div class="scan" id="scan"></div>
+        <div class="legend" id="legend"></div>
+      </div>
+      <div class="draw-bar" id="drawBar" hidden>
+        <span>Paint over the tumor yourself, then score yourself against the expert and the model.</span>
+        <label class="slider-lbl">Brush <input type="range" id="brush" min="2" max="16" value="7"></label>
+        <button class="chip-btn" id="eraseBtn">Eraser</button>
+        <button class="chip-btn" id="clearBtn">Clear</button>
+        <button class="chip-btn solid" id="scoreBtn">Score me</button>
+      </div>
+    </div>
+
+    <!-- metrics -->
+    <aside class="card metrics">
+      <div class="m-head"><span>Live metrics</span><span class="pill" id="mStatus">waiting</span></div>
+      <div class="big-metric"><b class="mono" id="mDice">–</b><span>Dice (recomputed live)</span></div>
+      <div class="reported" id="mReported"></div>
+      <div class="mgrid">
+        <div><b class="mono" id="mIoU">–</b><span>IoU</span></div>
+        <div><b class="mono" id="mPrec">–</b><span>Precision</span></div>
+        <div><b class="mono" id="mRec">–</b><span>Recall</span></div>
+        <div><b class="mono" id="mSpec">–</b><span>Specificity</span></div>
+        <div><b class="mono" id="mHD">–</b><span>HD95 (px)</span></div>
+        <div><b class="mono" id="mVol">–</b><span>Area pred / GT</span></div>
+      </div>
+      <div class="px-counts" id="mCounts"></div>
+      <div class="human" id="humanBox" hidden></div>
+    </aside>
+  </div>
+
+  <!-- pipeline replay -->
+  <div class="card pipeline">
+    <div class="pipe-head"><b>Pipeline replay</b><span class="fine" id="pipeTime"></span></div>
+    <div class="pipe" id="pipe">
+      <div class="pstep" data-step="0"><canvas width="120" height="120"></canvas><b>1 · Input</b><span>4 × 240 × 240<br>T1 · T1ce · T2 · FLAIR</span></div>
+      <div class="pstep" data-step="1"><canvas width="120" height="120"></canvas><b>2 · Encoder</b><span>3 residual stages<br>→ 64 × 60 × 60</span></div>
+      <div class="pstep" data-step="2"><canvas width="120" height="120"></canvas><b>3 · Time + HMA</b><span>channel weights<br>64 → 8 → 64</span></div>
+      <div class="pstep" data-step="3"><canvas width="120" height="120"></canvas><b>4 · Noisy mask</b><span>x<sub>t</sub>, t = <i id="pipeT">50</i><br>→ 64 × 60 × 60</span></div>
+      <div class="pstep" data-step="4"><canvas width="120" height="120"></canvas><b>5 · TDFF</b><span>FFT2 → add → IFFT2<br>(live spectrum)</span></div>
+      <div class="pstep" data-step="5"><canvas width="120" height="120"></canvas><b>6 · Refine + head</b><span>2 res-blocks, 3×3 conv<br>↑ 240 × 240, σ &gt; 0.5</span></div>
+    </div>
+    <p class="fine">Steps 1, 4, 5 and 6 show real data and real computations (MRI, noisy mask, FFT, model output). Steps 2 and 3 are <i>illustrative</i>: classic filters and a fixed squeeze-excite stand in for the learned weights, which run on our GPU checkpoint.</p>
+  </div>
+
+  <div class="card byo">
+    <div>
+      <b>Bring your own masks</b>
+      <p class="fine">Upload any binary ground-truth and prediction PNG (same size). Dice, IoU, precision, recall and HD95 are computed instantly, entirely in your browser.</p>
+    </div>
+    <label class="file-btn">Ground truth PNG<input type="file" id="byoGT" accept="image/*"></label>
+    <label class="file-btn">Prediction PNG<input type="file" id="byoPred" accept="image/*"></label>
+    <div class="byo-out mono" id="byoOut">waiting for two images…</div>
+  </div>
+</section>
+
+<!-- ============ ARCHITECTURE ============ -->
+<section class="section snap" id="architecture">
+  <div class="sec-head">
+    <div class="kicker">02 / ARCHITECTURE EXPLORER</div>
+    <h2>Click any block. Watch the parameters add up.</h2>
+    <p>The counter is computed live from the layer equations in the paper, and it lands exactly on <b class="mono">1,561,353</b>, the parameter count of our PyTorch model.</p>
+  </div>
+  <div class="arch-grid">
+    <div class="card arch-flow" id="archFlow"></div>
+    <aside class="card arch-side">
+      <div class="param-total"><span>Total trainable parameters</span><b class="mono" id="paramTotal">0</b><i id="paramCheck"></i></div>
+      <div class="arch-detail" id="archDetail"></div>
+      <div class="whatif">
+        <b>What-if: base width</b>
+        <div class="seg small" id="widthTabs">
+          <button data-w="32">32</button><button data-w="64" class="on">64 (paper)</button><button data-w="96">96</button>
+        </div>
+        <p class="fine">Scales every channel width and recomputes the parameter count from the same equations.</p>
+      </div>
+    </aside>
+  </div>
+  <div class="card figure-card">
+    <img src="arch.jpg" alt="Overall pipeline of HMA-TDFFDiff from the paper" data-zoom loading="lazy">
+    <p class="fine">Figure from the paper: overall pipeline. Click to zoom.</p>
+  </div>
+</section>
+
+<!-- ============ NOISE LAB ============ -->
+<section class="section snap" id="noise">
+  <div class="sec-head">
+    <div class="kicker">03 / DIFFUSION NOISE LAB</div>
+    <h2>How much of the label survives the noise?</h2>
+    <p>Drag the timestep. The noisy mask is generated live with our schedule ᾱ<sub>t</sub> = e<sup>−0.02t</sup>, and the leakage meter measures how strongly x<sub>t</sub> still correlates with the true mask.</p>
+  </div>
+  <div class="noise-grid">
+    <div class="card nl-canvases">
+      <figure><canvas id="nlX0" width="240" height="240"></canvas><figcaption>x<sub>0</sub>: expert mask</figcaption></figure>
+      <figure><canvas id="nlXt" width="240" height="240"></canvas><figcaption>x<sub>t</sub>: noisy mask (240 × 240)</figcaption></figure>
+      <figure><canvas id="nlFN" width="240" height="240"></canvas><figcaption>F<sub>N</sub>: bilinear ↓ 60 × 60 (what the model sees)</figcaption></figure>
+    </div>
+    <aside class="card nl-ctrl">
+      <label class="t-lbl">t = <b class="mono" id="nlT">50</b></label>
+      <input type="range" id="nlSlider" min="1" max="999" value="50" class="wide-range">
+      <div class="nl-buttons"><button class="chip-btn" id="nlSeed">🎲 New noise</button><button class="chip-btn" id="nlPlay">▶ Animate</button></div>
+      <div class="kv"><span>ᾱ<sub>t</sub> (signal weight²)</span><b class="mono" id="nlAb">–</b></div>
+      <div class="kv"><span>SNR = ᾱ/(1−ᾱ)</span><b class="mono" id="nlSnr">–</b></div>
+      <div class="kv"><span>corr(x<sub>t</sub>, x<sub>0</sub>) at 240²</span><b class="mono" id="nlCorr">–</b></div>
+      <div class="kv"><span>corr(F<sub>N</sub>, x<sub>0</sub>) at 60²</span><b class="mono" id="nlCorr60">–</b></div>
+      <div class="meter"><div id="nlMeter"></div></div>
+      <p class="fine" id="nlMsg"></p>
+      <canvas id="nlChart" width="420" height="170"></canvas>
+    </aside>
+  </div>
+</section>
+
+<!-- ============ FOURIER LAB ============ -->
+<section class="section snap" id="fourier">
+  <div class="sec-head">
+    <div class="kicker">04 / FOURIER LAB</div>
+    <h2>TDFF, verified live: FFT → add → IFFT</h2>
+    <p>A real 2-D FFT runs in your browser on a 128 × 128 version of the MRI features and the noisy mask. Because the Fourier transform is linear, the fused result equals plain spatial addition. The difference map proves it, down to floating-point rounding.</p>
+  </div>
+  <div class="card fl-row">
+    <figure><canvas id="flA" width="128" height="128"></canvas><figcaption>F<sub>H</sub> (MRI features)</figcaption></figure>
+    <span class="op">FFT2</span>
+    <figure><canvas id="flAs" width="128" height="128"></canvas><figcaption>log |𝓕(F<sub>H</sub>)|</figcaption></figure>
+    <span class="op">+</span>
+    <figure><canvas id="flBs" width="128" height="128"></canvas><figcaption>log |𝓕(F<sub>N</sub>)|</figcaption></figure>
+    <span class="op">IFFT2</span>
+    <figure><canvas id="flOut" width="128" height="128"></canvas><figcaption>F<sub>fused</sub> = Re(IFFT2(sum))</figcaption></figure>
+    <span class="op">vs</span>
+    <figure><canvas id="flDiff" width="128" height="128"></canvas><figcaption>|F<sub>fused</sub> − (F<sub>H</sub>+F<sub>N</sub>)|</figcaption></figure>
+  </div>
+  <div class="fl-grid">
+    <div class="card fl-proof">
+      <div class="proof-num"><span>max absolute difference</span><b class="mono" id="flMax">–</b></div>
+      <div class="proof-num"><span>FFT time in browser</span><b class="mono" id="flTime">–</b></div>
+      <label class="slider-lbl">Noisy-mask timestep t <input type="range" id="flT" min="1" max="300" value="40"></label>
+      <p class="fine">This is the research insight from our paper: un-weighted spectral addition ≡ spatial addition, so the next step is to learn frequency-dependent weights.</p>
+    </div>
+    <div class="card fl-future">
+      <b>Future work preview: learned spectral weights K<sub>H</sub>, K<sub>N</sub></b>
+      <p class="fine">Move the sliders to apply a radial low-pass to F<sub>H</sub> and a high-pass to F<sub>N</sub> before the inverse FFT. Now fusion is no longer the same as addition.</p>
+      <label class="slider-lbl"><span>K<sub>H</sub> low-pass radius</span> <input type="range" id="flKH" min="2" max="91" value="91"></label>
+      <label class="slider-lbl"><span>K<sub>N</sub> high-pass radius</span> <input type="range" id="flKN" min="0" max="40" value="0"></label>
+      <div class="fl-future-out">
+        <figure><canvas id="flW" width="128" height="128"></canvas><figcaption>weighted fusion</figcaption></figure>
+        <div class="proof-num"><span>difference from plain addition</span><b class="mono" id="flWdiff">0</b></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ RESULTS ============ -->
+<section class="section snap" id="results">
+  <div class="sec-head">
+    <div class="kicker">05 / RESULTS</div>
+    <h2>Results on two public benchmarks</h2>
+    <p>Pooled pixel-wise metrics on held-out test slices (ground-truth-conditioned protocol, slice-level 70:15:15 split).</p>
+  </div>
+  <div class="res-grid">
+    <div class="card res-cards">
+      <div class="seg" id="dsTabs"><button data-ds="2020" class="on">BraTS2020</button><button data-ds="2021">BraTS2021</button></div>
+      <div class="res-big" id="resBig"></div>
+      <div id="resBars"></div>
+      <div class="setup">
+        <b>Training setup</b>
+        <div class="setup-grid mono">
+          <span>Optimizer</span><b>AdamW</b><span>Learning rate</span><b>1e-4</b>
+          <span>Weight decay</span><b>1e-5</b><span>Epochs</span><b>20</b>
+          <span>Batch size</span><b>16</b><span>Split</span><b>70 : 15 : 15</b>
+          <span>Loss</span><b>BCE + Dice + 0.1·Edge</b><span>2021 scheduler</span><b>ReduceLROnPlateau</b>
+        </div>
+      </div>
+    </div>
+    <div class="card cmx">
+      <b>BraTS2021 confusion matrix (pixels)</b>
+      <div class="cm" id="cm"></div>
+      <div class="cm-derived" id="cmDerived"></div>
+      <p class="fine" id="cmNote">Hover a cell. Derived metrics are computed live from the four counts.</p>
+    </div>
+  </div>
+  <div class="card compare">
+    <b>Dice compared with published methods</b>
+    <div id="cmpBars"></div>
+    <p class="fine">Published values are as reported by their authors under different protocols: an indicative comparison only.</p>
+  </div>
+  <div class="curves">
+    <figure class="card"><img src="loss2020.jpg" alt="Training and validation loss, BraTS2020" data-zoom loading="lazy"><figcaption>Loss curves · BraTS2020</figcaption></figure>
+    <figure class="card"><img src="loss2021.jpg" alt="Training and validation loss, BraTS2021" data-zoom loading="lazy"><figcaption>Loss curves · BraTS2021</figcaption></figure>
+    <figure class="card"><img src="dice2021.jpg" alt="Dice curve, BraTS2021" data-zoom loading="lazy"><figcaption>Dice curve · BraTS2021</figcaption></figure>
+    <figure class="card"><img src="roc2021.jpg" alt="ROC, BraTS2021" data-zoom loading="lazy"><figcaption>ROC · BraTS2021 (thresholded)</figcaption></figure>
+  </div>
+</section>
+
+<!-- ============ HONEST ============ -->
+<section class="section snap" id="lessons">
+  <div class="sec-head">
+    <div class="kicker">06 / HONEST EVALUATION</div>
+    <h2>What we learned, and what comes next</h2>
+  </div>
+  <div class="lessons">
+    <div class="card lesson"><span class="lnum">01</span><b>Label leakage at small t</b><p>The noisy mask is derived from the ground truth, so at small timesteps it carries label information. Our scores are ground-truth-conditioned, not MRI-only (see the Noise lab).</p><em>Next: MRI-only inference from pure noise.</em></div>
+    <div class="card lesson"><span class="lnum">02</span><b>Slice-level split</b><p>Slices from one patient can appear in both training and test sets, which can inflate scores.</p><em>Next: patient-level splits.</em></div>
+    <div class="card lesson"><span class="lnum">03</span><b>TDFF ≡ addition</b><p>Un-weighted spectral addition equals spatial addition (see the Fourier lab).</p><em>Next: learned, timestep-aware spectral filters.</em></div>
+    <div class="card lesson"><span class="lnum">04</span><b>Margin over-segmentation</b><p>BraTS2021 recall is 0.968 but precision is 0.774: the model finds almost every tumor pixel and over-shoots the margins.</p><em>Next: 3D context and sub-region labels.</em></div>
+  </div>
+</section>
+
+<!-- ============ TEAM ============ -->
+<section class="section snap" id="team">
+  <div class="sec-head">
+    <div class="kicker">07 / TEAM</div>
+    <h2>CPG 2026-151 · CSED, Thapar Institute</h2>
+    <p>Mentor: <b>Dr. Rahul Nijhawan</b>, Assistant Professor-I</p>
+  </div>
+  <div class="team" id="teamGrid"></div>
+  <div class="sdg">
+    <div class="card sdg-card"><b>SDG 3</b><span>Good Health and Well-Being</span></div>
+    <div class="card sdg-card"><b>SDG 9</b><span>Industry, Innovation and Infrastructure</span></div>
+    <div class="card sdg-card wp"><b>WP1 · WP2 · WP3 · WP7</b><span>Depth of knowledge · Conflicting requirements · Depth of analysis · Interdependence</span></div>
+  </div>
+</section>
+
+<!-- ============ RESOURCES ============ -->
+<section class="section snap" id="resources">
+  <div class="sec-head">
+    <div class="kicker">08 / RESOURCES</div>
+    <h2>Everything in one place</h2>
+  </div>
+  <div class="res-links">
+    <a class="card rlink" href="paper.pdf" target="_blank" rel="noopener"><span class="ricon">📄</span><b>Research paper</b><span>HMA-TDFFDiff manuscript (PDF, 23 pages)</span></a>
+    <button class="card rlink" data-open="slides"><span class="ricon">🖥️</span><b>Presentation</b><span>Final panel slides, opens in the browser</span></button>
+    <a class="card rlink" href="https://www.overleaf.com/project/6b102e6b797cc07cb723c4e2" target="_blank" rel="noopener"><span class="ricon">🍃</span><b>Overleaf report</b><span>Capstone report source (LaTeX)</span></a>
+    <a class="card rlink" id="ghLink" href="#" target="_blank" rel="noopener"><span class="ricon">💻</span><b>GitHub repository</b><span>Source code of this website</span></a>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <span>HMA-TDFFDiff · CPG 2026-151 · Computer Science &amp; Engineering Department, Thapar Institute of Engineering &amp; Technology, Patiala</span>
+  <span class="fine">Research prototype, not a medical device. Data: BraTS2020 / BraTS2021 public challenge datasets.</span>
+</footer>
+
+<!-- slides modal -->
+<div class="modal" id="slidesModal" hidden>
+  <div class="modal-box">
+    <div class="modal-top">
+      <b>Final presentation</b>
+      <div class="modal-actions">
+        <a class="chip-btn" id="officeView" target="_blank" rel="noopener">Open in PowerPoint Online</a>
+        <a class="chip-btn" href="slides.pptx" download>Download .pptx</a>
+        <a class="chip-btn" href="slides.pdf" target="_blank" rel="noopener">Open PDF</a>
+        <button class="chip-btn solid" data-close>✕</button>
+      </div>
+    </div>
+    <div class="deck">
+      <button class="deck-nav" id="deckPrev" aria-label="Previous slide">‹</button>
+      <img id="deckImg" alt="Presentation slide">
+      <button class="deck-nav" id="deckNext" aria-label="Next slide">›</button>
+    </div>
+    <div class="deck-foot"><span class="mono" id="deckNum">1 / 18</span><div class="deck-dots" id="deckDots"></div></div>
+  </div>
+</div>
+<!-- zoom lightbox -->
+<div class="modal" id="zoomModal" hidden><div class="zoom-box"><img id="zoomImg" alt=""><button class="chip-btn solid" data-close>✕</button></div></div>
+<!-- present HUD -->
+<div class="present-hud" id="hud" hidden><span id="hudLabel"></span><span class="fine">← → or Space to move · P to exit</span></div>
+
+<script src="app.js"></script>
+</body>
+</html>
